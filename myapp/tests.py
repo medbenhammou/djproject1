@@ -1,54 +1,88 @@
+
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.contrib.auth.models import User
 from selenium.webdriver.firefox.webdriver import WebDriver
 from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.common.by import By
- 
+
+
 class MySeleniumTests(StaticLiveServerTestCase):
-    # carregar una BD de test
-    fixtures = ['testdb.json',]
- 
+
+    # No utilitzem fixtures en aquesta pràctica
+    # fixtures = ['testdb.json',]
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+
         opts = Options()
         cls.selenium = WebDriver(options=opts)
         cls.selenium.implicitly_wait(5)
- 
+
+        # Creem el superusuari
+        user = User.objects.create_user(
+            "isard",
+            "isard@isardvdi.com",
+            "pirineus"
+        )
+        user.is_superuser = True
+        user.is_staff = True
+        user.save()
+
     @classmethod
     def tearDownClass(cls):
-        # tanquem browser
-        # comentar la propera línia si volem veure el resultat de l'execució al navegador
+        # Tanquem el navegador
         cls.selenium.quit()
         super().tearDownClass()
- 
+
     def test_login(self):
-        # anem directament a la pàgina d'accés a l'admin panel
+        # Accedim al panell d'administració
         self.selenium.get('%s%s' % (self.live_server_url, '/admin/login/'))
- 
-        # comprovem que el títol de la pàgina és el què esperem
-        self.assertEqual( self.selenium.title , "Log in | Django site admin" )
- 
-        # introduïm dades de login i cliquem el botó "Log in" per entrar
-        username_input = self.selenium.find_element(By.NAME,"username")
+
+        self.assertEqual(
+            self.selenium.title,
+            "Log in | Django site admin"
+        )
+
+        # Introduïm les credencials
+        username_input = self.selenium.find_element(By.NAME, "username")
         username_input.send_keys('isard')
-        password_input = self.selenium.find_element(By.NAME,"password")
+
+        password_input = self.selenium.find_element(By.NAME, "password")
         password_input.send_keys('pirineus')
-        self.selenium.find_element(By.XPATH,'//input[@value="Log in"]').click()
- 
-        # comprovem si hem aconseguit entrar a l'admin panel pel títol de la pàgina
-        self.assertEqual( self.selenium.title , "Site administration | Django site admin" )
+
+        self.selenium.find_element(
+            By.XPATH, '//input[@value="Log in"]'
+        ).click()
+
+        # Comprovem que hem entrat
+        self.assertEqual(
+            self.selenium.title,
+            "Site administration | Django site admin"
+        )
 
     def test_login_error(self):
-        # comprovem que amb un usuari i contrasenya inexistent, el test falla
+        # Accedim al panell d'administració
         self.selenium.get('%s%s' % (self.live_server_url, '/admin/login/'))
-        self.assertEqual( self.selenium.title , "Log in | Django site admin" )
- 
-        # introduim dades de login
-        username_input = self.selenium.find_element(By.NAME,"username")
+
+        self.assertEqual(
+            self.selenium.title,
+            "Log in | Django site admin"
+        )
+
+        # Introduïm credencials incorrectes
+        username_input = self.selenium.find_element(By.NAME, "username")
         username_input.send_keys('usuari_no_existent')
-        password_input = self.selenium.find_element(By.NAME,"password")
+
+        password_input = self.selenium.find_element(By.NAME, "password")
         password_input.send_keys('contrasenya_incorrecta')
-        self.selenium.find_element(By.XPATH,'//input[@value="Log in"]').click()
- 
-        # utilitzem assertNotEqual per testejar que NO hem entrat
-        self.assertNotEqual( self.selenium.title , "Site administration | Django site admin" )
+
+        self.selenium.find_element(
+            By.XPATH, '//input[@value="Log in"]'
+        ).click()
+
+        # Comprovem que no hem entrat
+        self.assertNotEqual(
+            self.selenium.title,
+            "Site administration | Django site admin"
+        )
